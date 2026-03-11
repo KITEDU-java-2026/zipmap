@@ -1,0 +1,468 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.daedong.zipmap.mapper.ReviewMapper">
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(r.id)
+        FROM review r
+        LEFT JOIN user u ON r.user_id = u.id
+        <where>
+            AND r.review_status = 'ACTIVE' <!-- ACTIVE인것만 보이게 하기 -->
+            <if test="keyword != null and keyword != ''">
+                <choose>
+                    <when test="searchType == 'titleAddress' or searchType == null">
+                        AND (LOWER(r.title) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+                        OR LOWER(r.address) LIKE CONCAT('%', LOWER(#{keyword}), '%'))
+                    </when>
+                    <when test="searchType == 'content'">
+                        AND LOWER(r.content) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+                    </when>
+                </choose>
+            </if>
+
+            <if test="(pros != null and pros.size() > 0) or (cons != null and cons.size() > 0)">
+                AND (
+                <if test="pros != null and pros.size() > 0">
+                    EXISTS (
+                    SELECT 1 FROM review_attribute pa
+                    WHERE pa.review_id = r.id AND pa.type = 'PRO'
+                    AND pa.content IN
+                    <foreach collection="pros" item="p" open="(" separator="," close=")">
+                        #{p}
+                    </foreach>
+                    )
+                </if>
+
+                <if test="pros != null and pros.size() > 0 and cons != null and cons.size() > 0">
+                    OR
+                </if>
+
+                <if test="cons != null and cons.size() > 0">
+                    EXISTS (
+                    SELECT 1 FROM review_attribute ca
+                    WHERE ca.review_id = r.id AND ca.type = 'CON'
+                    AND ca.content IN
+                    <foreach collection="cons" item="c" open="(" separator="," close=")">
+                        #{c}
+                    </foreach>
+                    )
+                </if>
+                )
+            </if>
+        </where>
+    </select>
+
+    <select id="findAll" resultType="com.daedong.zipmap.domain.ReviewDTO" parameterType="map">
+        SELECT
+        r.id, r.title, r.content, r.address, r.user_id, u.login_id AS loginId, r.point, r.review_status, r.like_count,
+        r.view_count, r.created_at, r.updated_at,
+
+        (SELECT GROUP_CONCAT(pa.content) FROM review_attribute pa WHERE pa.review_id = r.id AND pa.type = 'PRO') AS
+        prosStr,
+
+        <!-- 2/26 썸네일 추가 기능으로 수정
+        (SELECT f.file_path FROM file f WHERE f.target_id = r.id AND f.target_type = 'REVIEW' LIMIT 1) AS filePath-->
+
+        <!-- 2/26 수정: 1순위 대표사진(REVIEW_THUMB), 2순위 일반사진 첫번째(REVIEW) -->
+        COALESCE(
+        (SELECT f.file_path FROM file f WHERE f.target_id = r.id AND f.target_type = 'REVIEW_THUMB' LIMIT 1),
+        (SELECT f.file_path FROM file f WHERE f.target_id = r.id AND f.target_type = 'REVIEW' LIMIT 1)
+        ) AS filePath
+
+        FROM review r
+        LEFT JOIN user u ON r.user_id = u.id
+        <where>
+            AND r.review_status = 'ACTIVE' <!-- ACTIVE인것만 보이게 하기 -->
+            <if test="keyword != null and keyword != ''">
+                <choose>
+                    <when test="searchType == 'titleAddress' or searchType == null" >
+                        AND (LOWER(r.title) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+                        OR LOWER(r.address) LIKE CONCAT('%', LOWER(#{keyword}), '%'))
+                    </when>
+                    <when test="searchType == 'content'">
+                        AND LOWER(r.content) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+                    </when>
+                </choose>
+            </if>
+
+            <if test="(pros != null and pros.size() > 0) or (cons != null and cons.size() > 0)">
+                AND (
+                <trim prefixOverrides="OR">
+
+                    <if test="pros != null and pros.size() > 0">
+                        EXISTS (
+                        SELECT 1 FROM review_attribute pa
+                        WHERE pa.review_id = r.id AND pa.type = 'PRO'
+                        AND pa.content IN
+                        <foreach collection="pros" item="p" open="(" separator="," close=")">
+                            #{p}
+                        </foreach>
+                        )
+                    </if>
+
+                    <if test="pros != null and pros.size() > 0 and cons != null and cons.size() > 0">
+                        OR
+                    </if>
+
+                    <if test="cons != null and cons.size() > 0">
+                        EXISTS (
+                        SELECT 1 FROM review_attribute ca
+                        WHERE ca.review_id = r.id AND ca.type = 'CON'
+                        AND ca.content IN
+                        <foreach collection="cons" item="c" open="(" separator="," close=")">
+                            #{c}
+                        </foreach>
+                        )
+                    </if>
+
+                </trim>
+                )
+            </if>
+        </where>
+        ORDER BY r.id DESC
+
+        <if test="pageable != null">
+            LIMIT #{pageable.pageSize} OFFSET #{pageable.offset}
+        </if>
+    </select>
+
+    <!-- 리뷰 작성 -->
+    <insert id="insertReview" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO review
+        (title, content, address, user_id, point, review_status)
+        VALUES
+        (#{title}, #{content}, #{address}, #{userId}, #{point}, #{reviewStatus})
+    </insert>
+
+    <insert id="insertAttributesAll">
+        INSERT INTO review_attribute
+        (review_id, type, content)
+        VALUES
+        <foreach collection="attributeList" item="item" separator=",">
+            (#{reviewId}, #{type}, #{item})
+        </foreach>
+    </insert>
+
+    <!-- 리뷰 detail -->
+    <resultMap id="reviewDetailMap" type="com.daedong.zipmap.domain.ReviewDTO">
+        <id property="id" column="id"/>
+        <result property="title" column="title"/>
+        <result property="content" column="content"/>
+        <result property="address" column="address"/>
+        <result property="userId" column="user_id"/>
+        <result property="loginId" column="login_id"/>
+        <result property="point" column="point"/>
+        <result property="reviewStatus" column="review_status"/>
+        <result property="likeCount" column="like_count"/>
+        <result property="viewCount" column="view_count"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+
+        <result property="thumbnailPath" column="thumbnailPath"/>
+    </resultMap>
+
+    <!-- 리뷰글 아이디로 찾기 -->
+    <select id="findById" resultMap="reviewDetailMap">
+        SELECT
+        r.id, r.title, r.content, r.address, r.user_id, r.point,
+        r.review_status, r.created_at, r.updated_at, u.login_id,
+        /* 서브쿼리를 사용하여 가장 먼저 등록된 인증 사진 하나만 가져옵니다 */
+        (SELECT f.file_path
+        FROM file f
+        JOIN certification c ON f.target_id = c.id
+        WHERE c.review_id = r.id AND f.target_type = 'CERTIFICATION'
+        ORDER BY c.id DESC
+        LIMIT 1) AS filePath,
+
+        <!-- 수정페이지 썸네일 추가 -->
+        (SELECT f.file_path
+        FROM file f
+        WHERE f.target_id = r.id AND f.target_type = 'REVIEW_THUMB'
+        LIMIT 1) AS thumbnailPath
+
+
+        FROM review r
+        LEFT JOIN user u ON r.user_id = u.id
+        WHERE r.id = #{id}
+    </select>
+
+    <!-- 장단점 -->
+    <select id="findAttributesByReviewId" resultType="com.daedong.zipmap.domain.ReviewAttribute">
+        SELECT
+        id, review_id, type, content
+        FROM review_attribute
+        WHERE review_id = #{id}
+    </select>
+
+    <!-- 리뷰 수정 -->
+    <update id="update" parameterType="com.daedong.zipmap.domain.Review">
+        UPDATE review
+        SET title = #{title},
+        content = #{content},
+        address = #{address},
+        point = #{point}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteAttributeByReviewId" parameterType="long">
+        DELETE FROM review_attribute
+        WHERE review_id = #{id}
+    </delete>
+
+    <!-- 리뷰 삭제 -->
+    <delete id="deleteReviewById">
+        DELETE FROM review
+        WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteReplyByReviewId">
+        DELETE FROM reply
+        WHERE target_type = 'REVIEW'
+        AND target_id = #{id}
+    </delete>
+
+    <delete id="deleteReactionByReviewId">
+        DELETE FROM reaction
+        WHERE target_type = 'REVIEW'
+        AND target_id = #{id}
+    </delete>
+
+    <!-- 내가 쓴 리뷰 조회  3.5수정 -->
+    <select id="findByUserId" resultType="com.daedong.zipmap.domain.ReviewDTO">
+        SELECT
+        r.id, r.title, r.content, r.address, r.user_id, r.point, r.review_status, r.created_at, r.updated_at,
+        (SELECT c.message
+        FROM certification c
+        WHERE c.review_id = r.id
+        ORDER BY c.id DESC LIMIT 1) AS message,
+
+        (SELECT f.file_path
+        FROM file f
+        JOIN certification c ON f.target_id = c.id
+        WHERE c.review_id = r.id
+        AND f.target_type = 'CERTIFICATION'
+        ORDER BY c.id DESC LIMIT 1) AS filePath
+
+        FROM review r
+        WHERE r.user_id = #{userId}
+        ORDER BY r.id DESC
+        LIMIT #{pageable.pageSize} OFFSET #{pageable.offset}
+    </select>
+
+    <select id="countByUserId" resultType="int">
+        SELECT COUNT(id)
+        FROM review
+        WHERE user_id = #{userId}
+    </select>
+
+    <select id="findOrderByCreatedAtDescLimit4" resultType="com.daedong.zipmap.domain.ReviewDTO">
+        SELECT
+        r.id, r.title, r.content, r.address, r.user_id, u.login_id AS loginId, r.point, r.review_status, r.created_at,
+        r.updated_at,
+
+        COALESCE(
+        (SELECT f.file_path FROM file f WHERE f.target_id = r.id AND f.target_type = 'REVIEW_THUMB' LIMIT 1),
+        (SELECT f.file_path FROM file f WHERE f.target_id = r.id AND f.target_type = 'REVIEW' LIMIT 1)
+        ) AS filePath
+
+        FROM review r
+        LEFT JOIN user u ON r.user_id = u.id
+        WHERE r.review_status = 'ACTIVE'
+        ORDER BY r.created_at DESC
+        LIMIT 4
+    </select>
+
+    <!--    추가 2/13 -->
+    <update id="updateContent">
+        UPDATE review
+        SET content = #{content}
+        WHERE id = #{id}
+    </update>
+
+    <select id="adminFindAll" resultType="com.daedong.zipmap.domain.ReviewDTO" parameterType="map">
+        SELECT
+        r.id, r.title, r.content, r.address, r.user_id, u.login_id AS loginId, r.point, r.review_status, r.like_count,
+        r.view_count, r.created_at, r.updated_at
+        FROM review r
+        LEFT JOIN user u ON r.user_id = u.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                <choose>
+                    <when test="searchType == 'titleAddress'">
+                        AND (LOWER(r.title) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+                        OR LOWER(r.address) LIKE CONCAT('%', LOWER(#{keyword}), '%'))
+                    </when>
+                </choose>
+            </if>
+        </where>
+        ORDER BY r.id DESC
+        LIMIT #{pageable.pageSize} OFFSET #{pageable.offset}
+    </select>
+
+    <select id="adminCountTotal" resultType="int">
+        SELECT COUNT(id) FROM review
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (title LIKE CONCAT('%', #{keyword}, '%') OR address LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+
+    <!-- 실거주 인증 -->
+    <insert id="insertCertification" parameterType="com.daedong.zipmap.domain.Certification"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO certification (
+        user_id, review_id, certification_status, created_at
+        ) VALUES (
+        #{userId}, #{reviewId}, #{certificationStatus}, NOW()
+        )
+    </insert>
+
+    <update id="updateReviewStatus">
+        UPDATE review
+        SET review_status = #{status}
+        WHERE id = #{reviewId}
+    </update>
+    <!-- 관리자 리뷰 실거주인증, PENDING 부분들만 보이게 하기 3.5수정  -->
+    <select id="findBannedReviews" resultType="com.daedong.zipmap.domain.ReviewDTO">
+        SELECT
+        r.id,
+        r.title,
+        r.address,
+        r.user_id,
+        u.login_id AS loginId,
+        r.point,
+        r.review_status,
+        r.created_at,
+        (SELECT f.file_path
+        FROM file f
+        JOIN certification c ON f.target_id = c.id
+        WHERE c.review_id = r.id
+        AND f.target_type = 'CERTIFICATION'
+        ORDER BY c.id DESC LIMIT 1) AS filePath
+        FROM review r
+        LEFT JOIN user u ON r.user_id = u.id
+        WHERE r.review_status = 'PENDING'
+        AND EXISTS (
+        SELECT 1 FROM file f
+        JOIN certification c ON f.target_id = c.id
+        WHERE c.review_id = r.id AND f.target_type = 'CERTIFICATION'
+        )
+        ORDER BY r.id DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <select id="countBannedReviews" resultType="int">
+        SELECT COUNT(r.id)
+        FROM review r
+        WHERE r.review_status = 'PENDING'
+        AND EXISTS (
+        SELECT 1 FROM file f
+        JOIN certification c ON f.target_id = c.id
+        WHERE c.review_id = r.id AND f.target_type = 'CERTIFICATION'
+        )
+    </select>
+
+    <update id="updateReviewStatsBatch" parameterType="java.util.List">
+        <foreach collection="list" item="item" separator=";">
+            UPDATE review
+            SET
+            like_count = like_count + #{item.likeCount},
+            view_count = view_count + #{item.viewCount}
+            WHERE id = #{item.id}
+        </foreach>
+    </update>
+
+    <!-- AI 요약을 위해 특정 지역의 리뷰 내용만 모두 가져오는 메서드 2/23 추가 -->
+    <select id="findContentsByRegion" resultType="string" parameterType="string">
+        SELECT CONCAT(
+        '[장점: ',
+        IFNULL((SELECT GROUP_CONCAT(pa.content) FROM review_attribute pa WHERE pa.review_id = r.id AND pa.type = 'PRO'),
+        '없음'),
+        '] [단점: ',
+        IFNULL((SELECT GROUP_CONCAT(ca.content) FROM review_attribute ca WHERE ca.review_id = r.id AND ca.type = 'CON'),
+        '없음'),
+        '] 리뷰 내용: ',
+        r.content
+        )
+        FROM review r
+        WHERE r.address LIKE CONCAT('%', #{region}, '%')
+        AND r.review_status = 'ACTIVE'
+        ORDER BY r.created_at DESC
+        LIMIT 10
+    </select>
+
+    <select id="findByKeywordReviews" resultType="com.daedong.zipmap.domain.ReviewDTO" parameterType="string">
+        SELECT
+        r.id, r.title, r.content, r.address, r.user_id, r.point, r.review_status,
+
+        COALESCE(
+        (SELECT f.file_path FROM file f WHERE f.target_id = r.id AND f.target_type = 'REVIEW_THUMB' LIMIT 1),
+        (SELECT f.file_path FROM file f WHERE f.target_id = r.id AND f.target_type = 'REVIEW' LIMIT 1)
+        ) AS filePath
+
+        FROM review r
+        WHERE r.review_status = 'ACTIVE'
+        AND (
+        r.title LIKE CONCAT('%', #{keyword}, '%')
+        OR r.content LIKE CONCAT('%', #{keyword}, '%')
+        OR r.address LIKE CONCAT('%', #{keyword}, '%')
+        )
+        ORDER BY r.id DESC
+        LIMIT 3
+    </select>
+
+    <select id="countPendingCertifications">
+        SELECT COUNT(*) FROM certification WHERE certification_status = 'PENDING'
+    </select>
+
+    <!-- 2/26 추가 썸네일-->
+    <insert id="insertThumbnail">
+        INSERT INTO file (target_type, target_id, file_path)
+        VALUES ('REVIEW_THUMB', #{targetId}, #{filePath})
+    </insert>
+
+    <!-- Certification 수정 -> 글 읽으면 수정 되도록 -->
+    <update id="updateCertificationStatus">
+        UPDATE certification
+        SET certification_status = #{status}
+        WHERE review_id = #{reviewId}
+    </update>
+
+    <update id="updateCertificationResult">
+        UPDATE certification
+        SET certification_status = #{status},
+        message = #{message}
+        WHERE review_id = #{reviewId}
+        AND certification_status = 'PENDING'
+    </update>
+
+    <!-- [추가] 리뷰 ID로 인증 데이터 조회 -->
+    <select id="findCertificationsByReviewId" resultType="com.daedong.zipmap.domain.Certification">
+        SELECT * FROM certification WHERE review_id = #{reviewId}
+    </select>
+
+    <!-- [추가] 인증 ID로 데이터 삭제 -->
+    <delete id="deleteCertificationById">
+        DELETE FROM certification WHERE id = #{id}
+    </delete>
+
+    <!-- [추가] 리뷰 ID로 가장 최근 PENDING 상태인 인증 데이터 조회 -->
+    <select id="findLatestPendingCertificationByReviewId" resultType="com.daedong.zipmap.domain.Certification">
+        SELECT * FROM certification
+        WHERE review_id = #{reviewId} AND certification_status = 'PENDING'
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <!-- [추가] 리뷰 ID로 가장 최근 인증 데이터 조회 -->
+    <select id="findLatestCertificationByReviewId" resultType="com.daedong.zipmap.domain.Certification">
+        SELECT * FROM certification
+        WHERE review_id = #{reviewId}
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+</mapper>

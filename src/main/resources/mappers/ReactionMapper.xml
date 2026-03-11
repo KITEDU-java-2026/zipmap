@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.daedong.zipmap.mapper.ReactionMapper">
+
+    <!-- 기존 반응 있는지 확인 -->
+    <select id="findByUserAndTarget" resultType="com.daedong.zipmap.domain.Reaction">
+        SELECT *
+        FROM reaction
+        WHERE user_id = #{userId}
+        AND target_type = #{targetType}
+        AND target_id = #{targetId}
+    </select>
+
+    <!-- 반응 저장 -->
+    <insert id="save" parameterType="com.daedong.zipmap.domain.Reaction">
+        INSERT INTO reaction
+        (target_type, target_id, user_id, type, created_at, updated_at)
+        VALUES
+        (#{targetType}, #{targetId}, #{userId}, #{type}, NOW(), NOW())
+    </insert>
+
+    <!-- 반응 삭제 -->
+    <delete id="deleteByTargetTypeAndTargetId">
+        DELETE FROM reaction
+        WHERE target_type = #{targetType} AND target_id = #{targetId}
+    </delete>
+
+
+    <delete id="delete" parameterType="long">
+        DELETE FROM reaction
+        WHERE id = #{id}
+    </delete>
+
+    <!-- 반응 변경 -->
+    <update id="update">
+        UPDATE reaction
+        SET type = #{type}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 반응 개수 세기 -->
+    <select id="countReaction" resultType="int">
+        SELECT COUNT(*)
+        FROM reaction
+        WHERE target_type = #{targetType}
+        AND target_id = #{targetId}
+        AND type = #{type}
+    </select>
+
+    <!-- 내가 좋아요한 리뷰 조회 -->
+    <select id="findLikedReviewsByUserId" resultType="com.daedong.zipmap.domain.ReviewDTO">
+        SELECT
+            r.id, r.title, r.content, r.address, r.user_id, u.login_id AS loginId, r.point, r.review_status,
+            r.view_count, r.created_at, r.updated_at,
+            (SELECT COUNT(*) FROM reaction WHERE target_type = 'review' AND target_id = r.id AND type = 1) AS likeCount,
+            (SELECT COUNT(*) FROM reaction WHERE target_type = 'review' AND target_id = r.id AND type = -1) AS dislikeCount
+        FROM reaction l
+                 JOIN review r ON l.target_id = r.id
+                 LEFT JOIN user u ON r.user_id = u.id
+        WHERE l.user_id = #{userId}
+          AND l.target_type = 'review'
+          AND l.type = 1
+          AND r.review_status = 'ACTIVE'
+        ORDER BY l.created_at DESC
+            LIMIT #{pageable.pageSize} OFFSET #{pageable.offset}
+    </select>
+
+    <!-- 내가 좋아요한 리뷰 개수 세기 (페이징 위해 필요) -->
+    <select id="countLikedReviewsByUserId" resultType="int">
+        SELECT COUNT(*)
+        FROM reaction l
+        JOIN review r ON l.target_id = r.id
+        WHERE l.user_id = #{userId}
+        AND l.target_type = 'review'
+        AND l.type = 1
+        AND r.review_status = 'ACTIVE'
+    </select>
+
+    <!-- 내가 좋아요한 게시글 조회 -->
+    <select id="findLikedPostsByUserId" resultType="com.daedong.zipmap.domain.PostDTO">
+        SELECT
+            p.id, p.title, p.content, p.user_id, p.category, p.location, p.view_count, p.post_status,
+            p.created_at, p.updated_at, u.login_id as loginId,
+            (SELECT COUNT(*) FROM reaction WHERE target_type = 'post' AND target_id = p.id AND type = 1) AS likeCount,
+            (SELECT COUNT(*) FROM reaction WHERE target_type = 'post' AND target_id = p.id AND type = -1) AS dislikeCount
+        FROM reaction l
+                 JOIN post p ON l.target_id = p.id
+                 LEFT JOIN user u ON p.user_id = u.id
+        WHERE l.user_id = #{userId}
+          AND l.target_type = 'post'
+          AND l.type = 1
+          AND p.post_status = 'ACTIVE'
+        ORDER BY l.created_at DESC
+            LIMIT #{pageable.pageSize} OFFSET #{pageable.offset}
+    </select>
+
+    <!-- 내가 좋아요한 게시글 개수 세기 (페이징 위해 필요) -->
+    <select id="countLikedPostsByUserId" resultType="int">
+        SELECT COUNT(*)
+        FROM reaction l
+        JOIN post p ON l.target_id = p.id
+        WHERE l.user_id = #{userId}
+        AND l.target_type = 'post'
+        AND l.type = 1
+        AND p.post_status = 'ACTIVE'
+    </select>
+
+</mapper>

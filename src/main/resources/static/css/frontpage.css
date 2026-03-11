@@ -1,0 +1,262 @@
+/* ==========================================================================
+   히어로 섹션 (Hero Section)
+   ========================================================================== */
+.hero-section {
+  padding: 140px 0 100px 0;
+  background: #ffffff;
+  min-height: 500px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.hero-section h1 {
+  font-family: 'Independent', sans-serif;
+    font-weight: 800;
+    color: #111;
+    line-height: 1.2;
+}
+
+.search-box-wrapper {
+  max-width: 650px;
+  height: 56px;
+  background: #fff;
+  border: 1px solid #eaeaea;
+  border-radius: 16px;
+  padding: 4px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  margin: 30px auto 0;
+}
+
+.search-box-wrapper:focus-within {
+  border-color: #F97316;
+  box-shadow: 0 10px 25px rgba(249, 115, 22, 0.15);
+}
+
+.search-box-wrapper .hero-input {
+  border: none !important; /* 개별 테두리 완전 제거 */
+  background: transparent !important;
+  box-shadow: none !important; /* 부트스트랩 파란 링 방지 */
+  height: 100%;
+  padding-left: 25px !important;
+  font-size: 1.1rem;
+  flex-grow: 1; /* 가용 공간 모두 차지 */
+  color: var(--text-dark);
+}
+
+.search-box-wrapper .hero-input::placeholder {
+  color: #bbb;
+  font-size: 0.95rem;
+}
+
+.btn-search-hero {
+  background-color: #F97316 !important;
+  border-radius: 12px !important;
+}
+
+
+/* ==========================================================================
+   메인 배너
+   ========================================================================== */
+
+.banner-section {
+    width: 100%;
+    height: auto;
+    background: linear-gradient(to bottom,
+                    #f5f4ef 0px, #f5f4ef 244px,
+                    #f5f4ef 78.7%, #f5f4ef 100%); /* 이미지 로딩 전 배경색 */
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.banner-container {
+    width: 100%;
+}
+
+.main-banner-img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+}
+
+
+/* ==========================================================================
+   메인 콘텐츠 카드 & 애니메이션
+   ========================================================================== */
+.daedong-shadow {
+  border: 1px solid #f1f1f1 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.06) !important;
+  background-color: #ffffff !important;
+  overflow: hidden;
+}
+
+.shadow-hover {
+  transition: all 0.3s ease;
+  border: 1px solid #f0f0f0 !important;
+  background-color: #fff;
+  border-radius: 16px;
+}
+
+.shadow-hover:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 15px 35px rgba(0,0,0,0.08) !important;
+  border-color: rgba(249,115,22,0.2) !important;
+}
+
+.shadow-hover .card-img-top {
+    transition: transform 0.5s ease;
+}
+
+.card-header {
+  border-bottom: 1px solid #f3f3f3 !important;
+}
+
+.daedong-shadow .card-header {
+  background: #ffffff !important;
+  border-bottom: 1px solid #f3f3f3 !important;
+  padding: 20px 22px;
+  font-weight: 700;
+}
+
+.badge-daedong {
+  background-color: rgba(192, 57, 43, 0.08) !important;
+  color: #C0392B !important;
+  border: 1px solid rgba(192, 57, 43, 0.15);
+  font-weight: 600;
+  border-radius: 4px;
+}
+
+.list-group {
+  border: none !important;
+}
+
+.list-group-item {
+  border: none !important;
+  padding: 18px 22px;
+  transition: all 0.2s ease;
+  background-color: #ffffff;
+}
+
+.list-group-item + .list-group-item {
+  border-top: 1px solid #f3f3f3 !important;
+}
+
+.list-group-item:hover {
+  background: #fff7ed;
+}
+
+/* ==========================================================================
+   공지사항 모달 (전통미 반영)
+   ========================================================================== */
+.daedong-modal-content {
+  background-color: #ffffff !important;
+  border-radius: 20px !important;
+  border: none !important;
+  box-shadow: 0 25px 60px rgba(0,0,0,0.15);
+
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.daedong-modal-header {
+  background-color: #ffffff;
+  color: #111;
+  border-bottom: 1px solid #f1f1f1;
+}
+
+.btn-daedong-close {
+  background-color: #3f8a7e;
+  color: #ffffff;
+  border-radius: 12px;
+}
+
+.btn-daedong-close:hover {
+  background-color: #325e5a;
+}
+
+.reason-badge {
+    font-size: 0.65rem;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: #f0f0f0;
+    color: #666;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
+/* 상태 메시지 알림(Alert) 커스텀 */
+.alert-daedong-success {
+    background-color: #e8f5e9; /* 부드러운 초록색 배경 */
+    color: #2e7d32;            /* 짙은 초록색 텍스트 */
+    border-left: 5px solid #4caf50 !important; /* 왼쪽에 포인트 강조 선 */
+}
+
+.alert-daedong-error {
+    background-color: #fff5f5; /* 부드러운 붉은색 배경 */
+    color: #e03131;            /* 짙은 붉은색 텍스트 */
+    border-left: 5px solid #fa5252 !important; /* 왼쪽에 포인트 강조 선 */
+}
+
+/* 알림창 애니메이션 보정 */
+.alert {
+    transition: all 0.3s ease;
+    z-index: 1000;
+    margin-bottom: 20px;
+}
+
+.alert .btn-close:focus {
+    box-shadow: none;
+}
+
+/* 본문 2줄 고정 및 말줄임 스타일 */
+.ellipsis-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    /* 2줄 높이 엄격 고정 */
+    line-height: 1.5;
+    height: 3em;
+
+    /* 텍스트 정렬 및 줄바꿈 설정 */
+    word-break: break-all;
+    white-space: normal;
+}
+
+/* [추가] 내부의 모든 HTML 태그(p, img 등)를 텍스트처럼 취급하고 이미지는 숨김 */
+.ellipsis-2 p, .ellipsis-2 div, .ellipsis-2 span {
+    display: inline !important; /* 문단 바꿈 무시 */
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.ellipsis-2 img {
+    display: none !important; /* 메인 카드 본문에서는 이미지 숨김 */
+}
+
+
+/* ==========================================================================
+   메인 최신방후기 카드
+   ========================================================================== */
+.card.shadow-sm {
+    /* 가로0, 세로4px, 퍼짐20px, 색상#f4a261(투명도 30%) */
+    box-shadow: 0 0 8px rgba(244, 162, 97, 0.6) !important;
+}
+
+/* 2. 마우스를 올렸을 때(Hover) 더 진해지고 흐려지는 효과 */
+.shadow-hover:hover {
+    /* 가로0, 세로10px, 퍼짐30px, 색상#f4a261(투명도 50%) */
+    box-shadow: 0 0 15px rgba(244, 162, 97, 0.8) !important;
+    /* 카드가 살짝 위로 올라오는 느낌 추가 */
+    transform: translateY(-5px);
+    transition: all 0.3s ease;
+}
